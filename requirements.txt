@@ -1,0 +1,9 @@
+flask
+scikit-learn
+pandas
+numpy
+joblib
+python-whois
+requests
+pywifi
+comtypes

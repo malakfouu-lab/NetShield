@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetShield Pro | Suite de Sécurité Avancée</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app-container">
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo"><i class="fas fa-shield-halved"></i><span>NetShield</span></div>
+        </div>
+        <nav class="nav-menu">
+            <a href="/" class="nav-item {{ 'active' if active_tab == 'url' else '' }}">
+                <i class="fas fa-link"></i><span>Analyse URL</span>
+            </a>
+            <a href="/wifi" class="nav-item {{ 'active' if active_tab == 'wifi' else '' }}">
+                <i class="fas fa-wifi"></i><span>Scanner WiFi</span>
+            </a>
+            <a href="/password" class="nav-item {{ 'active' if active_tab == 'password' else '' }}">
+                <i class="fas fa-key"></i><span>Mot de Passe</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="status-indicator"><span class="dot pulse"></span> Protection Active</div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- ══════════════════ ONGLET URL ══════════════════ -->
+        {% if active_tab == 'url' %}
+        <section class="view-section">
+            <div class="section-header">
+                <h1>Analyseur de Menaces URL</h1>
+                <p>Inspection par Intelligence Artificielle et analyse heuristique des vecteurs de phishing.</p>
+            </div>
+            <div class="card search-card">
+                <form action="/predict" method="post" class="analysis-form">
+                    <div class="input-wrapper">
+                        <i class="fas fa-search"></i>
+                        <input type="text" name="url" placeholder="Saisissez l'URL suspecte..."
+                               required value="{{ url if url else '' }}">
+                    </div>
+                    <button type="submit" class="btn-primary"><i class="fas fa-bolt"></i> Analyser</button>
+                </form>
+            </div>
+
+            {% if not prediction %}
+            <div class="welcome-container fade-in">
+                <div class="welcome-grid">
+                    <div class="info-card">
+                        <div class="info-icon blue"><i class="fas fa-microchip"></i></div>
+                        <h3>Machine Learning</h3>
+                        <p>Analyse statistique des motifs structurels pour détecter les sites frauduleux inédits.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon green"><i class="fas fa-fingerprint"></i></div>
+                        <h3>Heuristique Avancée</h3>
+                        <p>Détection du typosquatting, de l'usurpation de marque et des redirections malveillantes.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon orange"><i class="fas fa-user-lock"></i></div>
+                        <h3>Confidentialité</h3>
+                        <p>Aucun historique conservé. Vos analyses restent strictement anonymes.</p>
+                    </div>
+                </div>
+                <div class="stats-overview">
+                    <div class="stat-mini"><span class="stat-num">22</span><span class="stat-label">Features ML</span></div>
+                    <div class="stat-mini divider"></div>
+                    <div class="stat-mini"><span class="stat-num">Temps réel</span><span class="stat-label">Analyse instantanée</span></div>
+                    <div class="stat-mini divider"></div>
+                    <div class="stat-mini"><span class="stat-num">Optimal</span><span class="stat-label">Statut Moteur IA</span></div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if prediction %}
+            <div class="results-wrapper fade-in">
+                <div class="result-card {{ 'danger-theme' if is_phishing else 'safe-theme' }}">
+                    <div class="result-header">
+                        <div class="verdict-icon">
+                            {% if is_phishing %}<i class="fas fa-skull-crossbones"></i>
+                            {% else %}<i class="fas fa-user-shield"></i>{% endif %}
+                        </div>
+                        <div class="verdict-text">
+                            <span class="verdict-title">{{ prediction }}</span>
+                            <span class="analyzed-url">{{ url }}</span>
+                        </div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-box">
+                            <span class="label">Probabilité de Menace</span>
+                            <span class="value">{{ phishing_proba }}%</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="label">Indice de Confiance</span>
+                            <span class="value">{{ trust.level }}</span>
+                        </div>
+                    </div>
+                    <div class="trust-score-section">
+                        <div class="score-header"><span>Score de Fiabilité</span><span>{{ trust_score }}/100</span></div>
+                        <div class="progress-container">
+                            <div class="progress-fill" style="width:{{ trust_score }}%;background:{{ '#10b981' if trust_score >= 70 else '#f59e0b' if trust_score >= 45 else '#ef4444' }}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if decomp %}
+                <div class="card detail-card" style="margin-top:1.5rem">
+                    <h3><i class="fas fa-sitemap"></i> Décomposition de l'URL</h3>
+                    <div class="url-decomp">
+                        {% for seg in decomp.segments %}
+                        <span class="url-seg seg-{{ seg.color }}" title="{{ seg.tooltip }}">
+                            {{ seg.text }}<small>{{ seg.label }}</small>
+                        </span>
+                        {% endfor %}
+                    </div>
+                    <div class="decomp-meta">
+                        <span><b>Domaine :</b> {{ decomp.registered_domain }}</span>
+                        <span><b>TLD :</b> {{ decomp.tld }}</span>
+                        <span><b>Entropie :</b> {{ decomp.entropy }}</span>
+                        <span><b>Ratio consonnes :</b> {{ decomp.consonant_ratio }}</span>
+                        {% if decomp.is_impersonation %}
+                        <span class="decomp-alert red"><i class="fas fa-exclamation-triangle"></i> Usurpation : {{ decomp.brand_name }}</span>
+                        {% endif %}
+                        {% if decomp.is_typosquatting %}
+                        <span class="decomp-alert orange"><i class="fas fa-keyboard"></i> Typosquatting : {{ decomp.typo_target }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if signals %}
+                <div class="details-grid" style="margin-top:1.5rem">
+                    <div class="card detail-card">
+                        <h3><i class="fas fa-satellite-dish"></i> Signaux d'Alerte ({{ signals|length }})</h3>
+                        <div class="tags-list">
+                            {% for s in signals %}
+                            <span class="badge badge-{{ 'red' if s[1] == 'high' else 'orange' if s[1] == 'medium' else 'gray' }}">
+                                <i class="fas fa-caret-right"></i> {{ s[0] }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% if decomp and (decomp.is_impersonation or decomp.is_typosquatting) %}
+                    <div class="card detail-card">
+                        <h3><i class="fas fa-id-card-alt"></i> Analyse de l'Identité</h3>
+                        {% if decomp.is_impersonation %}
+                        <div class="alert-info red">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <strong>Usurpation :</strong> la marque <strong>{{ decomp.brand_name }}</strong> est ciblée.
+                        </div>
+                        {% endif %}
+                        {% if decomp.is_typosquatting %}
+                        <div class="alert-info orange" style="margin-top:.8rem">
+                            <i class="fas fa-keyboard"></i>
+                            <strong>Typosquatting :</strong> altération de <strong>{{ decomp.typo_target }}</strong>.
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if features_analysis %}
+                <div class="card technical-card" style="margin-top:1.5rem">
+                    <div class="tech-header">
+                        <h3><i class="fas fa-code"></i> Paramètres Techniques ({{ features_analysis|length }} features)</h3>
+                    </div>
+                    <div class="features-table">
+                        {% for f in features_analysis %}
+                        <div class="feature-row">
+                            <span class="f-name">{{ f.name }}</span>
+                            <span class="f-value">{{ f.value }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- ══════════════════ ONGLET WIFI ══════════════════ -->
+<!-- ══════════════════ ONGLET WIFI ══════════════════ -->
+        {% if active_tab == 'wifi' %}
+        <section class="view-section fade-in">
+            <div class="wifi-header">
+                <div class="section-header">
+                    <h1>Scanner de Réseaux Sans-Fil</h1>
+                    <p>
+                        <strong>{{ networks|length }}</strong> réseau(x) détecté(s)
+                        {% set critical_count = networks|selectattr('level','in',['CRITICAL','HIGH'])|list|length %}
+                        {% set suspicious_count = networks|selectattr('level','equalto','SUSPICIOUS')|list|length %}
+                        {% set medium_count = networks|selectattr('level','equalto','MEDIUM')|list|length %}
+                        {% if alerts %}&nbsp;|&nbsp;<span style="color:#ef4444"><strong>{{ alerts|length }} Evil Twin(s)</strong></span>{% endif %}
+                        {% if critical_count %}&nbsp;|&nbsp;<span style="color:#ef4444"><strong>{{ critical_count }} Dangereux</strong></span>{% endif %}
+                        {% if suspicious_count %}&nbsp;|&nbsp;<span style="color:#eab308"><strong>{{ suspicious_count }} Suspects</strong></span>{% endif %}
+                        {% if medium_count %}&nbsp;|&nbsp;<span style="color:#f59e0b"><strong>{{ medium_count }} À risque</strong></span>{% endif %}
+                    </p>
+                </div>
+                <a href="/wifi" class="btn-refresh"><i class="fas fa-rotate"></i> Relancer le Scan</a>
+            </div>
+
+            {% if networks|length == 0 %}
+            <div class="empty-wifi">
+                <i class="fas fa-wifi" style="font-size:3rem;color:#94a3b8;display:block;margin-bottom:1rem"></i>
+                <p>Aucun réseau détecté. Cliquez sur l'icône WiFi dans la barre des tâches puis relancez le scan.</p>
+            </div>
+            {% endif %}
+
+            <!-- ── Alertes Evil Twin ── -->
+            {% if alerts %}
+            <div class="threat-container">
+                <h2 class="zone-title"><i class="fas fa-radiation"></i> ALERTES CRITIQUES — EVIL TWIN</h2>
+                {% for net in alerts %}
+                <div class="threat-item">
+                    <div class="threat-icon"><i class="fas fa-biohazard"></i></div>
+                    <div class="threat-body">
+                        <div class="threat-title">
+                            {{ net.ssid }}
+                            <span class="tag-critical">EVIL TWIN</span>
+                            <span class="score-pill red" style="margin-left:8px;font-size:.75rem;padding:3px 10px">{{ net.trust_score }}/100</span>
+                        </div>
+                        <div class="threat-details-row">
+                            <span><i class="fas fa-shield-alt"></i> {{ net.security if net.security else 'Inconnu' }}</span>
+                            <span><i class="fas fa-signal"></i> {{ net.signal }}%</span>
+                            {% if net.channel %}<span><i class="fas fa-broadcast-tower"></i> Canal {{ net.channel }}</span>{% endif %}
+                        </div>
+                        <div class="mac-addresses">
+                            {% for bssid in net.bssids %}<code>{{ bssid }}</code>{% endfor %}
+                        </div>
+                        {% for ex in net.explains %}
+                        {% if ex.color == 'red' %}
+                        <div class="explain-inline explain-red" style="margin-top:6px">
+                            <i class="fas {{ ex.icon }}"></i>
+                            <span><strong>{{ ex.title }} —</strong> {{ ex.short }}</span>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- ── Réseaux suspects (yellow) ── -->
+            {% set suspicious_nets = networks|selectattr('level','equalto','SUSPICIOUS')|list %}
+            {% if suspicious_nets %}
+            <div class="suspicious-container">
+                <h2 class="zone-title-yellow"><i class="fas fa-triangle-exclamation"></i> RÉSEAUX SUSPECTS</h2>
+                {% for net in suspicious_nets %}
+                <div class="suspicious-item">
+                    <div class="suspicious-icon"><i class="fas fa-exclamation"></i></div>
+                    <div class="threat-body">
+                        <div class="threat-title" style="color:#92400e">
+                            {{ net.ssid if net.ssid else '(SSID Masqué)' }}
+                            <span class="tag-suspicious">SUSPECT</span>
+                            <span class="score-pill yellow" style="margin-left:8px;font-size:.75rem;padding:3px 10px">{{ net.trust_score }}/100</span>
+                        </div>
+                        <div class="threat-details-row" style="color:#92400e;opacity:.9">
+                            <span><i class="fas fa-shield-alt"></i> {{ net.security if net.security else 'Inconnu' }}</span>
+                            <span><i class="fas fa-signal"></i> {{ net.signal }}%</span>
+                            {% if net.channel %}<span><i class="fas fa-broadcast-tower"></i> Canal {{ net.channel }}</span>{% endif %}
+                        </div>
+                        {% for ex in net.explains %}
+                        {% if ex.color == 'yellow' %}
+                        <div class="explain-inline explain-yellow" style="margin-top:6px">
+                            <i class="fas {{ ex.icon }}"></i>
+                            <span><strong>{{ ex.title }} —</strong> {{ ex.short }}</span>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- ── Grille tous les réseaux ── -->
+            <div class="network-grid">
+                {% for net in networks %}
+                <div class="net-card card {{ 'card-yellow' if net.level == 'SUSPICIOUS' else '' }}">
+
+                    <div class="net-header">
+                        <span class="ssid">
+                            {{ net.ssid if net.ssid else '(SSID Masqué)' }}
+                            {% if net.is_evil_twin %}
+                            <span class="tag-critical" style="font-size:.6rem;padding:2px 7px;vertical-align:middle">EVIL TWIN</span>
+                            {% elif net.level == 'SUSPICIOUS' %}
+                            <span class="tag-suspicious" style="font-size:.6rem;padding:2px 7px;vertical-align:middle">SUSPECT</span>
+                            {% endif %}
+                        </span>
+                        <span class="score-pill {{ net.color }}">{{ net.trust_score }}/100</span>
+                    </div>
+
+                    <div class="threat-level-bar level-{{ net.level }}">
+                        <i class="fas fa-circle-dot"></i> {{ net.level }}
+                    </div>
+
+                    <div class="net-details">
+                        <div class="net-detail-row">
+                            <span><i class="fas fa-shield-alt"></i> Sécurité</span>
+                            <strong>{{ net.security if net.security else 'Inconnue' }}</strong>
+                        </div>
+                        <div class="net-detail-row">
+                            <span><i class="fas fa-signal"></i> Signal</span>
+                            <strong>
+                                {{ net.signal }}%
+                                <span class="signal-bar">
+                                    <span class="signal-fill" style="width:{{ net.signal }}%;background:{{ '#10b981' if net.signal > 60 else '#f59e0b' if net.signal > 30 else '#ef4444' }}"></span>
+                                </span>
+                            </strong>
+                        </div>
+                        {% if net.channel %}
+                        <div class="net-detail-row">
+                            <span><i class="fas fa-broadcast-tower"></i> Canal</span>
+                            <strong>{{ net.channel }}</strong>
+                        </div>
+                        {% endif %}
+                        {% if net.radio_type %}
+                        <div class="net-detail-row">
+                            <span><i class="fas fa-tower-cell"></i> Type radio</span>
+                            <strong>{{ net.radio_type }}</strong>
+                        </div>
+                        {% endif %}
+                        <div class="net-detail-row">
+                            <span><i class="fas fa-network-wired"></i> BSSID</span>
+                            <span class="bssid-col">
+                                {% if net.bssids %}
+                                    {% for bssid in net.bssids %}
+                                    <code class="bssid-code">{{ bssid }}</code>
+                                    {% endfor %}
+                                {% else %}
+                                    <em style="color:#94a3b8;font-size:.8rem">Non disponible</em>
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    {% if net.explains %}
+                    <div class="net-explains">
+                        {% for ex in net.explains %}
+                        <div class="explain-inline explain-{{ ex.color }}">
+                            <i class="fas {{ ex.icon }}"></i>
+                            <span><strong>{{ ex.title }} —</strong> {{ ex.short }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        <!-- ══════════════════ ONGLET PASSWORD ══════════════════ -->
+        {% if active_tab == 'password' %}
+        <section class="view-section fade-in">
+            <div class="section-header">
+                <h1>Gestionnaire de Mots de Passe</h1>
+                <p>Analysez, corrigez et générez des mots de passe forts et mémorisables.</p>
+            </div>
+
+            <div class="pwd-tabs">
+                <button class="pwd-tab active" onclick="showTab('analyze', event)">
+                    <i class="fas fa-magnifying-glass"></i> Analyser & Corriger
+                </button>
+                <button class="pwd-tab" onclick="showTab('generate', event)">
+                    <i class="fas fa-wand-magic-sparkles"></i> Générer depuis mes infos
+                </button>
+            </div>
+
+            <div id="tab-analyze" class="tab-content active">
+                <div class="card" style="margin-bottom:1.5rem">
+                    <h3 style="margin-bottom:1.2rem"><i class="fas fa-shield-halved"></i> Analyseur de mot de passe</h3>
+                    <form action="/password/analyze" method="post">
+                        <div class="pwd-input-wrap">
+                            <div class="input-wrapper">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" name="password" id="pwdInput"
+                                       placeholder="Tapez votre mot de passe..."
+                                       value="{{ pwd_input if pwd_input else '' }}" autocomplete="off">
+                            </div>
+                            <button type="button" class="btn-eye" onclick="togglePwd()">
+                                <i class="fas fa-eye" id="eyeIcon"></i>
+                            </button>
+                        </div>
+                        <button type="submit" class="btn-primary" style="margin-top:1rem;width:100%">
+                            <i class="fas fa-microscope"></i> Analyser
+                        </button>
+                    </form>
+                </div>
+
+                {% if pwd_result %}
+                <div class="pwd-result fade-in">
+                    <div class="pwd-score-card level-bg-{{ pwd_result.color }}">
+                        <div class="pwd-score-left">
+                            <div class="pwd-score-num">{{ pwd_result.score }}</div>
+                            <div class="pwd-score-label">/ 100</div>
+                        </div>
+                        <div class="pwd-score-right">
+                            <div class="pwd-level">{{ pwd_result.level }}</div>
+                            <div class="pwd-entropy">Entropie : {{ pwd_result.entropy }} bits</div>
+                            <div class="pwd-entropy">Longueur : {{ pwd_result.length }} caractères</div>
+                        </div>
+                        <div class="pwd-score-bar-wrap">
+                            <div class="pwd-score-bar">
+                                <div class="pwd-score-fill" style="width:{{ pwd_result.score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pwd-criteria">
+                        <div class="criteria-item {{ 'ok' if pwd_result.has_lower else 'fail' }}">
+                            <i class="fas {{ 'fa-check' if pwd_result.has_lower else 'fa-xmark' }}"></i> Minuscules
+                        </div>
+                        <div class="criteria-item {{ 'ok' if pwd_result.has_upper else 'fail' }}">
+                            <i class="fas {{ 'fa-check' if pwd_result.has_upper else 'fa-xmark' }}"></i> Majuscules
+                        </div>
+                        <div class="criteria-item {{ 'ok' if pwd_result.has_digit else 'fail' }}">
+                            <i class="fas {{ 'fa-check' if pwd_result.has_digit else 'fa-xmark' }}"></i> Chiffres
+                        </div>
+                        <div class="criteria-item {{ 'ok' if pwd_result.has_special else 'fail' }}">
+                            <i class="fas {{ 'fa-check' if pwd_result.has_special else 'fa-xmark' }}"></i> Caractères spéciaux
+                        </div>
+                        <div class="criteria-item {{ 'ok' if pwd_result.length >= 12 else 'fail' }}">
+                            <i class="fas {{ 'fa-check' if pwd_result.length >= 12 else 'fa-xmark' }}"></i> 12+ caractères
+                        </div>
+                    </div>
+
+                    {% if pwd_result.issues %}
+                    <div class="card" style="margin-top:1rem">
+                        <h3 style="margin-bottom:1rem;color:#991b1b"><i class="fas fa-triangle-exclamation"></i> Problèmes détectés</h3>
+                        {% for issue in pwd_result.issues %}
+                        <div class="pwd-issue"><i class="fas fa-xmark"></i> {{ issue }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if pwd_result.suggestions %}
+                    <div class="card" style="margin-top:1rem">
+                        <h3 style="margin-bottom:1rem;color:#92400e"><i class="fas fa-lightbulb"></i> Suggestions</h3>
+                        {% for sug in pwd_result.suggestions %}
+                        <div class="pwd-suggestion"><i class="fas fa-arrow-right"></i> {{ sug }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if pwd_result.improved %}
+                    <div class="card pwd-improved-card" style="margin-top:1rem">
+                        <h3><i class="fas fa-wand-magic-sparkles"></i> Version améliorée suggérée</h3>
+                        <p style="font-size:.85rem;color:#64748b;margin:.5rem 0 1rem">
+                            Votre mot de passe transformé automatiquement pour être plus fort :
+                        </p>
+                        <div class="pwd-improved-box">
+                            <code id="improvedPwd">{{ pwd_result.improved }}</code>
+                            <button type="button" class="btn-copy" onclick="copyText('improvedPwd')" title="Copier">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div id="tab-generate" class="tab-content">
+                <div class="card" style="margin-bottom:1.5rem">
+                    <h3 style="margin-bottom:.5rem"><i class="fas fa-wand-magic-sparkles"></i> Générer depuis vos informations</h3>
+                    <p style="font-size:.85rem;color:#64748b;margin-bottom:1.5rem">
+                        Vos infos sont transformées et mélangées — elles ne sont jamais utilisées telles quelles.
+                    </p>
+                    <form action="/password/generate" method="post">
+                        <div class="gen-grid">
+                            <div class="gen-field">
+                                <label><i class="fas fa-user"></i> Prénom</label>
+                                <input type="text" name="name" placeholder="ex: Alice" autocomplete="off">
+                            </div>
+                            <div class="gen-field">
+                                <label><i class="fas fa-user-tag"></i> Nom</label>
+                                <input type="text" name="surname" placeholder="ex: Dupont" autocomplete="off">
+                            </div>
+                            <div class="gen-field">
+                                <label><i class="fas fa-cake-candles"></i> Âge ou année</label>
+                                <input type="text" name="age" placeholder="ex: 1995" autocomplete="off">
+                            </div>
+                            <div class="gen-field">
+                                <label><i class="fas fa-star"></i> Mot-clé favori</label>
+                                <input type="text" name="keyword" placeholder="ex: musique, sport..." autocomplete="off">
+                            </div>
+                            <div class="gen-field">
+                                <label><i class="fas fa-paw"></i> Prénom animal</label>
+                                <input type="text" name="pet" placeholder="ex: Rex" autocomplete="off">
+                            </div>
+                            <div class="gen-field">
+                                <label><i class="fas fa-city"></i> Ville</label>
+                                <input type="text" name="city" placeholder="ex: Paris" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="gen-length-row">
+                            <label><i class="fas fa-ruler"></i> Longueur : <strong id="lenVal">16</strong> caractères</label>
+                            <input type="range" name="length" min="12" max="32" value="16"
+                                   oninput="document.getElementById('lenVal').textContent=this.value">
+                        </div>
+                        <button type="submit" class="btn-primary" style="width:100%;margin-top:1rem">
+                            <i class="fas fa-bolt"></i> Générer mes mots de passe
+                        </button>
+                    </form>
+                </div>
+
+                {% if gen_result %}
+                <div class="fade-in">
+                    <div class="card">
+                        <h3 style="margin-bottom:1rem"><i class="fas fa-list-check"></i> Mots de passe générés</h3>
+                        {% if gen_result.based_on %}
+                        <p style="font-size:.82rem;color:#64748b;margin-bottom:1rem">
+                            Basé sur : <strong>{{ gen_result.based_on | join(', ') }}</strong> (transformés)
+                        </p>
+                        {% endif %}
+                        {% for pwd in gen_result.passwords %}
+                        <div class="gen-pwd-row">
+                            <code id="genPwd{{ loop.index }}">{{ pwd }}</code>
+                            <div class="gen-pwd-actions">
+                                <span class="gen-strength {{ 'strength-green' if pwd|length >= 16 else 'strength-orange' }}">
+                                    {{ pwd|length }} car.
+                                </span>
+                                <button type="button" class="btn-copy" onclick="copyText('genPwd{{ loop.index }}')" title="Copier">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="pwd-warning">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        Ne réutilisez jamais le même mot de passe sur plusieurs sites.
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+        </section>
+        {% endif %}
+
+    </main>
+</div>
+
+<script>
+function showTab(tab, e) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.pwd-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (e && e.target) e.target.closest('.pwd-tab').classList.add('active');
+}
+function togglePwd() {
+    const input = document.getElementById('pwdInput');
+    const icon  = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+        input.type = 'text'; icon.className = 'fas fa-eye-slash';
+    } else {
+        input.type = 'password'; icon.className = 'fas fa-eye';
+    }
+}
+function copyText(id) {
+    const el = document.getElementById(id);
+    navigator.clipboard.writeText(el.textContent.trim()).then(() => {
+        const orig = el.style.background;
+        el.style.background = '#ecfdf5';
+        setTimeout(() => el.style.background = orig, 800);
+    });
+}
+{% if active_tab == 'password' and gen_result %}
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.pwd-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-generate').classList.add('active');
+    document.querySelectorAll('.pwd-tab')[1].classList.add('active');
+});
+{% endif %}
+</script>
+</body>
+</html>
